@@ -42,8 +42,8 @@ This is not an architectural preference. For a tool whose job is to record evide
 ## 7. Try it first
 The free Apache-2.0 edition on GitHub is the whole engine, with no time limit.
 ```
-curl -LO https://github.com/nizartuanku/decoy/releases/latest/download/decoy-free-0.1.5-linux-amd64.tar.gz
-curl -LO https://github.com/nizartuanku/decoy/releases/latest/download/SHA256SUMS
+curl -LO https://github.com/nizartuanku/decoy/releases/download/v0.1.5/decoy-free-0.1.5-linux-amd64.tar.gz
+curl -LO https://github.com/nizartuanku/decoy/releases/download/v0.1.5/SHA256SUMS
 sha256sum -c SHA256SUMS
 tar xzf decoy-free-0.1.5-linux-amd64.tar.gz && ./decoy
 ```
