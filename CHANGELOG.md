@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: Honest limits now says that a honeypot whose port is already in use at startup still shows as armed in the dashboard; the failure is only printed on the console.
 ### Documentation
 - `docs/CONCEPTS.md`: the download commands now point at the `v0.1.5` release tag instead of `releases/latest`. A versioned file name behind `latest` returns 404 as soon as the next release ships; the pinned link and its `SHA256SUMS` keep working.
 
