@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decoy — Live</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: dark light;
+    --surface-0: #111110; --surface-1: #1a1a19; --surface-2: #242422; --border: #34342f;
+    --text-1: #ffffff; --text-2: #c3c2b7; --text-3: #9d9c92;
+    --pass: #9d9c92; --match: #fab219; --incident: #f07878; --good: #3fc13f;
+    --accent: #6aa6ee; --accent-fill: #1f66bd; --radius: 10px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --surface-0: #fbfbf9; --surface-1: #ffffff; --surface-2: #f0efea; --border: #d9d8d0;
+      --text-1: #0b0b0b; --text-2: #52514e; --text-3: #6b6a63;
+      --pass: #6b6a63; --match: #9a6200; --incident: #c22f2f; --good: #0a7a0a;
+      --accent: #1f66bd; --accent-fill: #1f66bd;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--surface-0); color: var(--text-1);
+    font: 14px/1.5 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; padding: 20px; }
+  .wrap { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+  header h1 { font-size: 19px; font-weight: 700; }
+  header p { color: var(--text-2); font-size: 13px; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  .state { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+    border: 1px solid var(--border); font-size: 12px; font-weight: 600; color: var(--text-2); }
+  .state i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
+  .state.live i { background: var(--good); }
+  .state.bad i { background: var(--incident); }
+  .controls { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { font: inherit; font-weight: 600; min-height: 40px; padding: 0 14px; border-radius: 8px; cursor: pointer;
+    background: var(--surface-1); color: var(--text-1); border: 1px solid var(--border); }
+  button:hover { border-color: var(--text-3); }
+  button[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+  .tile .k { font-size: 12px; color: var(--text-2); }
+  .tile .v { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .tile .n { font-size: 12px; color: var(--text-2); }
+  .panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px;
+    display: flex; flex-wrap: wrap; align-items: flex-start; }
+  .colhead { height: 30px; font-size: 11px; letter-spacing: .08em; font-weight: 650; color: var(--text-2); text-transform: uppercase; }
+  #sources { flex: 1 1 220px; min-width: 0; }
+  #srclist { display: flex; flex-direction: column; justify-content: space-around; }
+  #inclist { display: flex; flex-direction: column; gap: 8px; }
+  .src { height: 40px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px;
+    border-left: 3px solid var(--border); }
+  .src.hot { border-left-color: var(--incident); background: color-mix(in srgb, var(--incident) 10%, transparent); }
+  .src .nm { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .src .rt { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-2); white-space: nowrap; }
+  #stream { flex: 999 1 420px; min-width: 0; }
+  #stream .colhead { display: flex; justify-content: space-between; padding: 0 10px; }
+  canvas { display: block; width: 100%; }
+  #side { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding-left: 6px; }
+  .card { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--surface-0); }
+  .card.crit { border-color: var(--incident); }
+  .card .top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .sev { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 5px;
+    border: 1px solid var(--border); color: var(--text-2); }
+  .sev.critical, .sev.high { color: var(--incident); border-color: var(--incident); }
+  .sev.medium { color: var(--match); border-color: var(--match); }
+  .mono { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-2); }
+  .card .t { margin-top: 8px; font-weight: 600; }
+  .chips { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--incident); color: var(--incident); }
+  .det > span:first-child { white-space: nowrap; }
+  .det { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; padding: 7px 2px; border-top: 1px solid var(--border); font-size: 13px; }
+  .det:first-child { border-top: 0; }
+  .empty { color: var(--text-2); font-size: 13px; padding: 6px 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--text-2); justify-content: space-between; }
+  .legend span span { display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: -1px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 10px; border-top: 1px solid var(--border); white-space: nowrap; }
+  th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); border-top: 0; }
+  td.m { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  #tablebox { overflow-x: auto; width: 100%; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Live</h1>
+      <p>Every touch of a trap, as it happens: the address that touched it and the trap it touched. <a href="/">← Dashboard</a></p>
+    </div>
+    <span class="state" id="state" role="status"><i></i><span id="statetext">Connecting</span></span>
+    <div class="controls">
+      <button id="btable" aria-pressed="false">Table</button>
+      <button id="bpause" aria-pressed="false">Pause</button>
+    </div>
+  </header>
+
+  <div class="tiles">
+    <div class="tile"><div class="k">Armed traps</div><div class="v" id="ttraps">0</div><div class="n"><a href="/">Plant or remove them on the dashboard</a></div></div>
+    <div class="tile"><div class="k">Touches, last minute</div><div class="v" id="tmin">0</div><div class="n" id="tsample">Every touch is drawn</div></div>
+    <div class="tile"><div class="k">Touches, last hour</div><div class="v" id="thour">0</div><div class="n">Counted exactly</div></div>
+    <div class="tile"><div class="k">Last touch</div><div class="v" id="tlast" style="font-size:22px;line-height:35px">None since start</div><div class="n" id="tlastn">&nbsp;</div></div>
+  </div>
+
+  <div class="panel" id="panel">
+    <div id="sources">
+      <div class="colhead">Source addresses</div>
+      <div id="srclist"><div class="empty">Quiet. Nothing has touched a trap since this page opened. For a trap, that is the normal state.</div></div>
+    </div>
+    <div id="stream">
+      <div class="colhead"><span>Touches</span><span>Traps</span></div>
+      <canvas id="cv" role="img" aria-label="Animated view. Each mark is one touch of a trap, travelling from the address that made it to the trap it touched. The Table button shows the same touches as text."></canvas>
+    </div>
+    <div id="side">
+      <div class="colhead">Recent touches</div>
+      <div id="triplist"><div class="empty">None since this page opened.</div></div>
+    </div>
+  </div>
+
+  <div class="panel" id="tablepanel" hidden>
+    <div id="tablebox">
+      <table>
+        <caption style="text-align:left;padding:0 10px 8px;color:var(--text-2);font-size:13px">Last 50 touches, newest first. Updated once a second.</caption>
+        <thead><tr><th>Time</th><th>Severity</th><th>Source address</th><th>Trap</th></tr></thead>
+        <tbody id="tbody"><tr><td colspan="4" class="empty">Nothing yet.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div>
+      <span><span style="background:var(--incident)"></span>Critical: honeypot or cloud credential</span>&nbsp;&nbsp;
+      <span><span style="border-radius:50%;background:var(--match)"></span>High: web, document or DNS token</span>
+    </div>
+    <div>Addresses, trap type and port only. Trap names, token links and anything an intruder typed stay on the dashboard.</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const ROW = 40, MAXSRC = 10, MAXTRAPS = 12, $ = (id) => document.getElementById(id);
+const KIND = { honeypot: "Honeypot", web_token: "Web token", doc_beacon: "Document beacon", dns_token: "DNS token", cloud_cred: "Cloud credential" };
+const cv = $("cv"), ctx = cv.getContext("2d");
+const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+let paused = false, table = mq.matches, W = 0, H = 0, colors = {};
+let srcs = [], traps = [], names = new Map(), parts = [], heat = new Map(), log = [], skew = 0, errs = 0, last = 0, raf = 0, es = null, lastAt = 0;
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function fmt(n) { return Number(n).toLocaleString("en-US"); }
+function clock(t) { return new Date(t).toLocaleTimeString("en-GB", { hour12: false }); }
+function trapName(t) {
+  const k = KIND[t.kind] || t.kind;
+  return t.kind === "honeypot" ? k + " " + (t.service || "tcp") + " :" + t.port : k + " #" + t.n;
+}
+function nameOf(m) { return names.get(m.trap) || trapName({ n: m.trap, kind: m.kind, service: m.service, port: m.port }); }
+function readColors() {
+  const s = getComputedStyle(document.documentElement), g = (n) => s.getPropertyValue(n).trim();
+  colors = { match: g("--match"), inc: g("--incident"), line: g("--border"), text: g("--text-2"), strong: g("--text-1") };
+}
+function shownTraps() { return traps.slice(0, MAXTRAPS); }
+function fit() {
+  const d = window.devicePixelRatio || 1, n = Math.max(shownTraps().length + (traps.length > MAXTRAPS ? 1 : 0), srcs.length, 6);
+  H = n * ROW; cv.style.height = H + "px";
+  $("srclist").style.minHeight = srcs.length && $("stream").offsetTop === $("sources").offsetTop ? H + "px" : "";
+  W = cv.clientWidth; cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+  ctx.setTransform(d, 0, 0, d, 0, 0); draw();
+}
+function setState(kind, text) { $("state").className = "state " + kind; $("statetext").textContent = text; }
+function ago(ms) { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? s + " s ago" : s < 3600 ? Math.round(s / 60) + " min ago" : Math.round(s / 3600) + " h ago"; }
+
+function onStats(s) {
+  skew = Date.now() - s.now; lastAt = s.last_at;
+  const changed = s.traps.length !== traps.length || s.traps.some((t, i) => !traps[i] || t.n !== traps[i].n);
+  traps = s.traps; names = new Map(traps.map((t) => [t.n, trapName(t)]));
+  $("ttraps").textContent = fmt(traps.length); $("tmin").textContent = fmt(s.per_min); $("thour").textContent = fmt(s.per_hour);
+  $("tsample").textContent = s.sampled_1_in > 1 ? "Drawing 1 in " + fmt(s.sampled_1_in) : "Every touch is drawn";
+  $("tlast").textContent = lastAt ? clock(lastAt + skew) : "None since start";
+  $("tlastn").textContent = lastAt ? ago(s.now - lastAt) : "\u00a0";
+  if (changed) fit();
+}
+function srcY(i) { return (i + 0.5) * (H / Math.max(srcs.length, 1)); }
+function trapRow(n) { const i = shownTraps().findIndex((t) => t.n === n); return i >= 0 ? i : Math.min(traps.length, MAXTRAPS); }
+function trapY(row) { const n = shownTraps().length + (traps.length > MAXTRAPS ? 1 : 0); return (row + 0.5) * (H / Math.max(n, 1)); }
+function renderSources() {
+  const list = $("srclist"); list.textContent = "";
+  if (!srcs.length) { list.appendChild(el("div", "empty", "Quiet. Nothing has touched a trap since this page opened. For a trap, that is the normal state.")); return; }
+  for (const s of srcs) { const r = el("div", "src hot"); r.appendChild(el("span", "nm", s.ip)); r.appendChild(el("span", "rt", fmt(s.n) + (s.n === 1 ? " touch" : " touches"))); list.appendChild(r); }
+}
+function renderTrips() {
+  const tl = $("triplist"); tl.textContent = "";
+  if (!log.length) { tl.appendChild(el("div", "empty", "None since this page opened.")); return; }
+  for (const m of log.slice(0, 8)) {
+    const r = el("div", "det"), a = el("span", "", nameOf(m) + " ");
+    a.appendChild(el("span", "sev " + m.sev, m.sev)); r.appendChild(a); r.appendChild(el("span", "mono", m.ip + " · " + clock(m.t + skew))); tl.appendChild(r);
+  }
+}
+function renderTable() {
+  if (!table && !mq.matches) return;
+  const tb = $("tbody"); tb.textContent = "";
+  if (!log.length) { const tr = el("tr"), td = el("td", "empty", "Nothing yet."); td.colSpan = 4; tr.appendChild(td); tb.appendChild(tr); return; }
+  for (const m of log) {
+    const tr = el("tr");
+    tr.appendChild(el("td", "m", clock(m.t + skew))); tr.appendChild(el("td", "", m.sev)); tr.appendChild(el("td", "m", m.ip)); tr.appendChild(el("td", "", nameOf(m))); tb.appendChild(tr);
+  }
+}
+function onTrip(m) {
+  if (paused) return;
+  log.unshift(m); if (log.length > 50) log.pop();
+  let i = srcs.findIndex((s) => s.ip === m.ip), resized = false;
+  if (i < 0) { if (srcs.length >= MAXSRC) srcs.shift(); srcs.push({ ip: m.ip, n: 0 }); i = srcs.length - 1; resized = true; }
+  srcs[i].n++;
+  renderSources(); renderTrips();
+  if (resized) fit();
+  if (Date.now() - skew - m.t < 5000 && !table && !mq.matches && !document.hidden) {
+    if (parts.length > 300) parts.shift();
+    parts.push({ ip: m.ip, row: trapRow(m.trap), crit: m.sev === "critical", t: 0, hold: 0, j: (Math.random() - 0.5) * 10 });
+    heat.set(trapRow(m.trap), 1);
+  }
+}
+function draw() {
+  if (!W) return;
+  const gx = Math.max(110, W - 210), shown = shownTraps(), more = traps.length - shown.length;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = colors.line; ctx.lineWidth = 1; ctx.globalAlpha = 0.6;
+  for (let i = 0; i < srcs.length; i++) { const y = srcY(i); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(gx - 10, y); ctx.stroke(); }
+  ctx.globalAlpha = 1; ctx.font = "500 12px -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"; ctx.textBaseline = "middle";
+  const rows = shown.map((t) => trapName(t)); if (more > 0) rows.push("+ " + more + " more traps");
+  if (!rows.length) { ctx.fillStyle = colors.text; ctx.fillText("No trap is armed yet", gx + 12, H / 2); }
+  for (let i = 0; i < rows.length; i++) {
+    const y = trapY(i), h = heat.get(i) || 0;
+    ctx.fillStyle = colors.line; ctx.fillRect(gx - 3, y - 14, 6, 28);
+    if (h > 0) { ctx.globalAlpha = h; ctx.fillStyle = colors.inc; ctx.fillRect(gx - 3, y - 14, 6, 28); ctx.globalAlpha = 1; }
+    ctx.fillStyle = h > 0.3 ? colors.strong : colors.text; ctx.fillText(rows[i], gx + 12, y);
+  }
+  for (const p of parts) {
+    const si = srcs.findIndex((s) => s.ip === p.ip), y0 = srcY(si < 0 ? 0 : si) + p.j, e = p.t * p.t * (3 - 2 * p.t);
+    const x = p.t * (gx - 6), y = y0 + (trapY(p.row) - y0) * e, a = Math.max(0, 1 - p.hold / 1.6), k = p.crit ? colors.inc : colors.match;
+    ctx.globalAlpha = a; ctx.strokeStyle = k; ctx.fillStyle = k; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(Math.max(0, x - 34), y0 + (y - y0) * 0.92); ctx.lineTo(x, y); ctx.stroke();
+    if (p.crit) ctx.fillRect(x - 4.5, y - 4.5, 9, 9); else { ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 6.2832); ctx.fill(); }
+    if (p.t >= 1) { ctx.globalAlpha = a * 0.6; ctx.beginPath(); ctx.arc(x, y, 5 + p.hold * 20, 0, 6.2832); ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+}
+function frame(ts) {
+  raf = requestAnimationFrame(frame);
+  const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
+  if (paused) return;
+  for (const p of parts) { if (p.t < 1) p.t = Math.min(1, p.t + dt * 0.7); else p.hold += dt; }
+  parts = parts.filter((p) => p.hold < 1.6);
+  for (const [k, v] of heat) { const n = v - dt * 0.4; if (n <= 0) heat.delete(k); else heat.set(k, n); }
+  draw();
+}
+function motion() {
+  cancelAnimationFrame(raf); raf = 0; last = 0;
+  const animate = !table && !mq.matches;
+  $("stream").hidden = !animate; $("tablepanel").hidden = animate;
+  $("btable").setAttribute("aria-pressed", String(!animate)); $("btable").disabled = mq.matches;
+  if (animate) { fit(); raf = requestAnimationFrame(frame); } else { parts = []; renderTable(); }
+}
+function connect() {
+  es = new EventSource("/api/decoy/live");
+  es.onopen = () => { errs = 0; setState(paused ? "" : "live", paused ? "Paused" : "Watching"); };
+  es.onerror = () => { errs++; setState("bad", errs > 3 ? "Cannot connect. The Live page allows 4 viewers at a time." : "Reconnecting"); };
+  const on = (name, fn) => es.addEventListener(name, (e) => { try { fn(JSON.parse(e.data)); } catch (err) { /* ignore a malformed message */ } });
+  on("stats", onStats); on("trip", onTrip);
+}
+$("bpause").onclick = () => { paused = !paused; $("bpause").setAttribute("aria-pressed", String(paused)); $("bpause").textContent = paused ? "Resume" : "Pause";
+  if (es && es.readyState === 1) setState(paused ? "" : "live", paused ? "Paused" : "Watching"); };
+$("btable").onclick = () => { table = !table; motion(); };
+window.addEventListener("resize", () => { if (!$("stream").hidden) fit(); });
+if (mq.addEventListener) mq.addEventListener("change", motion);
+window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { readColors(); draw(); });
+readColors(); motion(); connect();
+setInterval(renderTable, 1000);
+</script>
+</body>
+</html>

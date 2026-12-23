@@ -27,6 +27,7 @@ import (
 
 	"github.com/nizartuanku/decoy/decoy"
 	"github.com/nizartuanku/decoy/license"
+	"github.com/nizartuanku/decoy/live"
 	"github.com/nizartuanku/decoy/notify"
 	"github.com/nizartuanku/decoy/sched"
 	"github.com/nizartuanku/decoy/store"
@@ -105,6 +106,28 @@ func main() {
 	}
 
 	sink := &decoy.TripSink{Store: st, Decoy: decoyStore, Disp: disp}
+
+	// Live page: every trip is handed to an in-memory hub. The hub is given
+	// the trap's kind, service and port and the source address only; labels,
+	// token ids and captured input never reach it.
+	liveHub := live.New(func() []live.Trap {
+		ds, err := decoyStore.ListDeployments()
+		if err != nil {
+			return nil
+		}
+		out := make([]live.Trap, 0, len(ds))
+		for _, d := range ds {
+			out = append(out, live.Trap{Key: d.ID, Kind: string(d.Kind), Service: d.Service, Port: d.Port})
+		}
+		return out
+	})
+	sink.OnTrip = func(t decoy.Trip) {
+		lt := live.Trip{Key: t.DeploymentID, Kind: string(t.Kind), SourceIP: t.SourceIP, Severity: t.Kind.TripSeverity()}
+		if d, ok, err := decoyStore.GetDeployment(t.DeploymentID); err == nil && ok {
+			lt.Service, lt.Port = d.Service, d.Port
+		}
+		liveHub.Trip(lt)
+	}
 
 	// Close finished digest windows even when nothing touches the trap again,
 	// so a burst always gets its one counted summary. A minute's granularity
@@ -205,10 +228,12 @@ func main() {
 	tokens := &decoy.TokenHandler{Store: decoyStore, Sink: sink}
 	server.ExtraRoutes = func(mux *http.ServeMux) {
 		console.Register(mux, tokens)
+		mux.Handle("GET /api/decoy/live", liveHub)
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	go liveHub.Run(ctx.Done())
 	if err := scheduler.Start(ctx); err != nil {
 		fatal(err.Error())
 	}

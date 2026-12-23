@@ -58,6 +58,32 @@ Open `http://127.0.0.1:8424`, plant a trap, copy its link into somewhere only an
 intruder would look, and wait. See [`INSTALL`](#install) notes below for the
 base-URL and honeypot placement details.
 
+## Live (v0.2)
+
+Open **Live** in the dashboard header to watch traps being touched as it
+happens. Each mark travels from the address that made the touch to the trap it
+touched; the trap lights up, and the touch is listed on the right with its time.
+
+A quiet page is the normal state. Traps sit where no real user goes, so most of
+the time nothing moves, and the page says so.
+
+- **Every touch is counted.** The "last minute" and "last hour" counters are
+  exact. If a scanner hammers a honeypot, at most 30 touches a second are drawn
+  and the page shows "Drawing 1 in N". The dashboard folds repeated touches into
+  one finding; this page shows each one.
+- **No bait details on this page.** The stream carries the time, the source
+  address, the trap type, and for a honeypot its service and port. Trap labels,
+  token links, token ids and anything an intruder typed (user names, passwords,
+  first bytes, user agent) stay on the dashboard. Tokens are shown as
+  "Web token #1"; the number is only an order on this page.
+- **Kept in memory only.** The last 64 touches are replayed to a viewer who
+  opens the page; nothing is written to disk for this page and the counters
+  start at zero when Decoy restarts. The evidence is in the dashboard as before.
+- **Four viewers at a time.** A fifth browser tab gets a clear message instead
+  of a stream.
+- **Works without animation.** The **Table** button shows the same touches as
+  text, and it is the default when your system asks for reduced motion.
+
 ## Editions
 
 | | Free (this repo) | Pro | Team |
@@ -206,6 +232,10 @@ Environment equivalents: `DECOY_AI_ASSIST_URL`, `DECOY_AI_ASSIST_KEY_FILE`,
 - DNS tokens and full cloud-credential-misuse detection need external setup
   (delegated zone; AWS CloudTrail) — documented, never silently assumed.
 - Not a replacement for EDR/SIEM; a high-signal complement.
+- **The Live page lists every trap you created, including a honeypot that is not
+  listening.** The same limit as above applies: the trap rail does not prove a
+  port is open. The page also has no login of its own; it is served by the
+  dashboard and reachable by whoever can reach the dashboard.
 
 ## Built by
 

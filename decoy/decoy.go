@@ -57,6 +57,9 @@ type Deployment struct {
 // Severity of a trip depends on the trap: a touched honeypot or credential is a
 // near-certain intrusion (critical); a fetched web token or resolved DNS token
 // is high (could be an over-eager crawler in rare cases, still worth a look).
+// TripSeverity is the severity a touch of this kind of trap is reported at.
+func (k TrapKind) TripSeverity() string { return string(k.tripSeverity()) }
+
 func (k TrapKind) tripSeverity() core.Severity {
 	switch k {
 	case KindHoneypot, KindCloudCred:
@@ -208,6 +211,9 @@ type TripSink struct {
 	// source, at the same thing into one finding and ONE notification. Zero
 	// means DefaultDigestWindow.
 	DigestWindow time.Duration
+	// OnTrip, when set, is told of every recorded trip (the Live page's hub).
+	// It must not block.
+	OnTrip func(t Trip)
 
 	mu      sync.Mutex
 	pending map[string]*burstState
@@ -316,6 +322,9 @@ func (s *TripSink) Record(t Trip) error {
 	}
 	if err := s.Decoy.PutTrip(t); err != nil {
 		return err
+	}
+	if s.OnTrip != nil {
+		s.OnTrip(t)
 	}
 
 	// Write the finding directly as open — NOT through reconcile, which would

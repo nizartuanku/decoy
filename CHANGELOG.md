@@ -1,7 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-23
 
+- **New: Live page.** A "Live" link in the dashboard header opens a page that shows each touch of a trap as it happens: the source address on the left, the trap on the right, a list of recent touches, and exact counters for the last minute and the last hour. It works in both editions.
+- The Live stream carries the time, the source address, the trap type and a honeypot's service and port. Trap labels, token links, token ids and captured credentials are never sent to it; tokens appear as "Web token #1".
+- A flood is drawn at no more than 30 touches a second and the page says "Drawing 1 in N"; the counters stay exact. At most four viewers at a time; a viewer that stops reading is disconnected so recording a trip never waits.
+- The page has a Table view with the same data as text, used by default when the system asks for reduced motion. No external requests.
+- Honest limits: the Live page lists every trap you created, including a honeypot whose port could not be opened, and it has no login of its own.
 - Docs: Honest limits now says that a honeypot whose port is already in use at startup still shows as armed in the dashboard; the failure is only printed on the console.
 ### Documentation
 - `docs/CONCEPTS.md`: the download commands now point at the `v0.1.5` release tag instead of `releases/latest`. A versioned file name behind `latest` returns 404 as soon as the next release ships; the pinned link and its `SHA256SUMS` keep working.
