@@ -60,29 +60,32 @@ base-URL and honeypot placement details.
 
 ## Live (v0.2)
 
-Open **Live** in the dashboard header to watch traps being touched as it
-happens. Each mark travels from the address that made the touch to the trap it
-touched; the trap lights up, and the touch is listed on the right with its time.
+Open **Live** in the dashboard header for a board with one card per trap. A card
+lights up the moment that trap is touched and shows how many times, when, and
+from which address. A sentence at the top says what it adds up to, for example
+that one address has touched several different traps, and a timeline shows the
+last 30 minutes.
 
-A quiet page is the normal state. Traps sit where no real user goes, so most of
+A quiet board is the normal state. Traps sit where no real user goes, so most of
 the time nothing moves, and the page says so.
 
 - **Every touch is counted.** The "last minute" and "last hour" counters are
-  exact. If a scanner hammers a honeypot, at most 30 touches a second are drawn
-  and the page shows "Drawing 1 in N". The dashboard folds repeated touches into
-  one finding; this page shows each one.
+  exact. If a scanner hammers a honeypot, at most 30 touches a second are passed
+  to the page and it says "cards show 1 in N". The dashboard folds repeated
+  touches into one finding; this page counts each one.
 - **No bait details on this page.** The stream carries the time, the source
   address, the trap type, and for a honeypot its service and port. Trap labels,
   token links, token ids and anything an intruder typed (user names, passwords,
   first bytes, user agent) stay on the dashboard. Tokens are shown as
   "Web token #1"; the number is only an order on this page.
-- **Kept in memory only.** The last 64 touches are replayed to a viewer who
-  opens the page; nothing is written to disk for this page and the counters
-  start at zero when Decoy restarts. The evidence is in the dashboard as before.
+- **Kept in memory only.** The cards, the sentence and the timeline are built
+  from the last 64 touches Decoy keeps in memory, so after a flood or a restart
+  they show less than the dashboard does. Nothing is written to disk for this
+  page. The evidence is in the dashboard as before.
 - **Four viewers at a time.** A fifth browser tab gets a clear message instead
   of a stream.
-- **Works without animation.** The **Table** button shows the same touches as
-  text, and it is the default when your system asks for reduced motion.
+- **Readable without colour or motion.** Each card says "quiet", "high" or
+  "critical" in words, and the **Table** button lists the same touches as text.
 
 ## Editions
 
