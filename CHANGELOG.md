@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs: the README says plainly that the email, Slack, Telegram, PagerDuty and MS Teams channels in the edition table are not in any current build. Webhook, syslog and the SIEM export are.
+
 ## 0.2.1 — 2026-12-23
 
 - **The Live page is now a trap board.** One card per trap, which lights up when the trap is touched and shows how many times, when and from which address. A sentence at the top says what the touches add up to (for example, one address touching several different traps), and a timeline shows the last 30 minutes. The Table view and the exact counters are unchanged.
