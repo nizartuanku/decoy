@@ -417,6 +417,7 @@ function renderTraps(deps) {
     return `<div class="finding"><div class="frow">
         <span class="badge low">${KIND_LABEL[d.kind] || d.kind}</span>
         <span class="ftarget">${esc(d.label)}</span>${detail}</div>
+      ${d.problem ? `<div class="fix" style="color:var(--serious)"><b style="color:inherit">Not listening:</b> ${esc(d.problem)}</div>` : ""}
       <div class="factions">${art}
         <button class="ghost" onclick="deleteTrap('${esc(d.id)}')">Delete</button></div></div>`;
   }).join("");

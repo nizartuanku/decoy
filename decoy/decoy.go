@@ -115,6 +115,19 @@ func armedFinding(d Deployment) core.Finding {
 	}
 }
 
+// notListeningFinding replaces the armed finding of a trap nobody can trip. A
+// dead trap that reads as armed is worse than none: its silence is trusted.
+func notListeningFinding(d Deployment, reason string) core.Finding {
+	f := armedFinding(d)
+	f.Fingerprint = core.Fingerprint(ModuleID, d.ID, "trap.not-listening", "")
+	f.Check = "trap.not-listening"
+	f.Title = "Trap not listening: " + d.Label + " (" + string(d.Kind) + "): " + reason
+	f.Severity = core.SeverityHigh
+	f.Remediation = "Nothing can trip this trap until it listens again. Free the port or address it needs, or delete the trap and plant it elsewhere. Decoy keeps trying and marks the trap armed again when it succeeds."
+	f.Evidence["reason"] = reason
+	return f
+}
+
 // DefaultDigestWindow is how long repeated touches of the same trap, from the
 // same source, at the same thing count as ONE incident. A scan or a
 // brute-force runs for minutes and would otherwise raise an alert per request;

@@ -107,6 +107,22 @@ func main() {
 
 	sink := &decoy.TripSink{Store: st, Decoy: decoyStore, Disp: disp}
 
+	supervisor := decoy.NewSupervisor(sink)
+	supervisor.BindHost = *honeypotBind
+	defer supervisor.StopAll()
+
+	// A trap that cannot be tripped is a finding, not an armed trap.
+	dnsProblem := "DNS tokens need -dns-zone, and this run was started without it"
+	module.Problem = func(d decoy.Deployment) string {
+		switch d.Kind {
+		case decoy.KindHoneypot:
+			return supervisor.Problem(d.ID)
+		case decoy.KindDNSToken:
+			return dnsProblem
+		}
+		return ""
+	}
+
 	// Live page: every trip is handed to an in-memory hub. The hub is given
 	// the trap's kind, service and port and the source address only; labels,
 	// token ids and captured input never reach it.
@@ -117,6 +133,9 @@ func main() {
 		}
 		out := make([]live.Trap, 0, len(ds))
 		for _, d := range ds {
+			if module.Problem(d) != "" {
+				continue // the rail shows traps that can be tripped
+			}
 			out = append(out, live.Trap{Key: d.ID, Kind: string(d.Kind), Service: d.Service, Port: d.Port})
 		}
 		return out
@@ -141,16 +160,14 @@ func main() {
 		}
 	}()
 
-	supervisor := decoy.NewSupervisor(sink)
-	supervisor.BindHost = *honeypotBind
-	defer supervisor.StopAll()
-
 	// Optional DNS responder for DNS-token traps.
 	if *dnsZone != "" {
 		dns := &decoy.DNSResponder{Store: decoyStore, Sink: sink}
 		if err := dns.Start(*dnsListen); err != nil {
+			dnsProblem = "the DNS responder did not start: " + err.Error()
 			fmt.Fprintf(os.Stderr, "decoy: DNS responder disabled: %v\n", err)
 		} else {
+			dnsProblem = ""
 			defer dns.Stop()
 			fmt.Printf("DNS responder: %s (zone %s)\n", *dnsListen, *dnsZone)
 		}
@@ -164,8 +181,8 @@ func main() {
 				fmt.Fprintf(os.Stderr, "decoy: skipping trap %q: %v\n", d.ID, err)
 			}
 			if d.Kind == decoy.KindHoneypot {
-				if err := supervisor.Start(d); err != nil {
-					fmt.Fprintf(os.Stderr, "decoy: honeypot %q (port %d) not bound: %v\n", d.Label, d.Port, err)
+				if err := supervisor.Restore(d); err != nil {
+					fmt.Fprintf(os.Stderr, "decoy: honeypot %q (port %d) not bound: %v; trying again every %s\n", d.Label, d.Port, err, decoy.RetryEvery)
 				}
 			}
 		}
@@ -198,6 +215,7 @@ func main() {
 		Store:   decoyStore,
 		Manager: manager,
 		DNSZone: *dnsZone,
+		Problem: module.Problem,
 		Caps: func() decoy.Caps {
 			if c, ok := decoy.DefaultCaps[server.Activation().Tier]; ok {
 				return c
@@ -237,6 +255,23 @@ func main() {
 	if err := scheduler.Start(ctx); err != nil {
 		fatal(err.Error())
 	}
+	go func() {
+		tick := time.NewTicker(decoy.RetryEvery)
+		defer tick.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+			}
+			if opened := supervisor.Retry(); len(opened) > 0 {
+				for _, d := range opened {
+					fmt.Fprintf(os.Stderr, "decoy: honeypot %q is listening on port %d again\n", d.Label, d.Port)
+				}
+				_ = scheduler.ScanNow(ctx, decoy.ModuleID)
+			}
+		}
+	}()
 
 	httpSrv := &http.Server{Addr: *listen, Handler: server.Handler()}
 	go func() {

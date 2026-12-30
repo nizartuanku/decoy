@@ -32,10 +32,11 @@ var DefaultCaps = map[license.Tier]Caps{
 type Console struct {
 	Store    Store
 	Manager  *Manager
-	Caps     func() Caps            // current tier's caps
-	DNSZone  string                 // configured delegated zone ("" = DNS tokens unavailable)
-	OnCreate func(Deployment) error // register target + start listener; may reject (e.g. port in use)
-	OnDelete func(Deployment)       // stop listener + unregister
+	Caps     func() Caps             // current tier's caps
+	DNSZone  string                  // configured delegated zone ("" = DNS tokens unavailable)
+	OnCreate func(Deployment) error  // register target + start listener; may reject (e.g. port in use)
+	OnDelete func(Deployment)        // stop listener + unregister
+	Problem  func(Deployment) string // why a trap cannot be tripped, "" when it can (nil → omit)
 }
 
 // Register mounts the console routes plus the token callback on the mux.
@@ -50,13 +51,17 @@ func (c *Console) Register(mux *http.ServeMux, tokens *TokenHandler) {
 
 type deploymentView struct {
 	Deployment
-	URL string `json:"url,omitempty"`
+	URL     string `json:"url,omitempty"`
+	Problem string `json:"problem,omitempty"` // why this trap cannot be tripped right now
 }
 
 func (c *Console) view(d Deployment) deploymentView {
 	v := deploymentView{Deployment: d}
 	if isTokenBacked(d.Kind) {
 		v.URL = c.Manager.TokenURL(d.ID)
+	}
+	if c.Problem != nil {
+		v.Problem = c.Problem(d)
 	}
 	return v
 }

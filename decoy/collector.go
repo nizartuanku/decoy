@@ -21,6 +21,10 @@ type Collector struct {
 	// findings the sink already folded together. Zero means
 	// DefaultDigestWindow, which is what both use unless configured.
 	DigestWindow time.Duration
+
+	// Problem says why a trap cannot be tripped right now, "" when it can
+	// (nil → every trap counts as armed).
+	Problem func(Deployment) string
 }
 
 // New builds the Decoy collector over a decoy Store.
@@ -33,7 +37,7 @@ func (c *Collector) Describe() core.ModuleInfo {
 	return core.ModuleInfo{
 		ID:              ModuleID,
 		Name:            "Decoy",
-		Version:         "0.2.1",
+		Version:         "0.2.2",
 		TargetKind:      "trap",
 		DefaultInterval: 15 * time.Minute,
 		ResolveAfter:    1,
@@ -64,7 +68,13 @@ func (c *Collector) Collect(ctx context.Context, t core.Target) ([]core.Finding,
 	if !ok {
 		return nil, nil
 	}
-	out := []core.Finding{armedFinding(dep)}
+	state := armedFinding(dep)
+	if c.Problem != nil {
+		if reason := c.Problem(dep); reason != "" {
+			state = notListeningFinding(dep, reason)
+		}
+	}
+	out := []core.Finding{state}
 
 	trips, err := c.store.ListTripsFor(dep.ID)
 	if err != nil {

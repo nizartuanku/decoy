@@ -19,7 +19,13 @@ type Supervisor struct {
 	mu        sync.Mutex
 	listeners map[string]net.Listener
 	deps      map[string]Deployment
+	waiting   map[string]waiting // honeypots whose port could not be opened
 	wg        sync.WaitGroup
+}
+
+type waiting struct {
+	dep    Deployment
+	reason string
 }
 
 // NewSupervisor builds a honeypot supervisor writing trips to sink.
@@ -28,7 +34,51 @@ func NewSupervisor(sink *TripSink) *Supervisor {
 		Sink:      sink,
 		listeners: make(map[string]net.Listener),
 		deps:      make(map[string]Deployment),
+		waiting:   make(map[string]waiting),
 	}
+}
+
+// RetryEvery is how often a honeypot whose port was taken is tried again.
+const RetryEvery = 15 * time.Second
+
+// Restore is Start for a trap that already exists. When the port cannot be
+// opened the trap is not given up: Problem says so, and Retry keeps trying.
+func (s *Supervisor) Restore(d Deployment) error {
+	err := s.Start(d)
+	if err != nil {
+		s.mu.Lock()
+		s.waiting[d.ID] = waiting{d, err.Error()}
+		s.mu.Unlock()
+	}
+	return err
+}
+
+// Problem returns why a honeypot is not listening, or "" when it is.
+func (s *Supervisor) Problem(id string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.waiting[id].reason
+}
+
+// Retry tries once to open every honeypot that is not listening and returns
+// the ones that now are.
+func (s *Supervisor) Retry() []Deployment {
+	s.mu.Lock()
+	todo := make([]Deployment, 0, len(s.waiting))
+	for _, w := range s.waiting {
+		todo = append(todo, w.dep)
+	}
+	s.mu.Unlock()
+	var opened []Deployment
+	for _, d := range todo {
+		if s.Problem(d.ID) == "" {
+			continue // deleted meanwhile
+		}
+		if err := s.Restore(d); err == nil {
+			opened = append(opened, d)
+		}
+	}
+	return opened
 }
 
 // Start binds and begins accepting on the deployment's port. Returns the bind
@@ -41,6 +91,7 @@ func (s *Supervisor) Start(d Deployment) error {
 	s.mu.Lock()
 	s.listeners[d.ID] = ln
 	s.deps[d.ID] = d
+	delete(s.waiting, d.ID)
 	s.mu.Unlock()
 
 	s.wg.Add(1)
@@ -54,6 +105,7 @@ func (s *Supervisor) Stop(id string) {
 	ln := s.listeners[id]
 	delete(s.listeners, id)
 	delete(s.deps, id)
+	delete(s.waiting, id)
 	s.mu.Unlock()
 	if ln != nil {
 		_ = ln.Close()

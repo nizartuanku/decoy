@@ -229,18 +229,17 @@ Environment equivalents: `DECOY_AI_ASSIST_URL`, `DECOY_AI_ASSIST_KEY_FILE`,
   user guide includes a seeding playbook.
 - Document beacons fire only in clients that fetch remote content (many, not all).
 - Honeypots see only connections that reach them.
-- **"Trap armed" does not prove that a honeypot is listening.** If its port is
-  taken by another program when Decoy starts, the honeypot is not opened. Decoy
-  prints `honeypot "<label>" (port <n>) not bound` on the console, but the
-  dashboard still shows the trap as armed. After a restart, check the console
-  output, or connect to the port once and confirm that a trip appears.
+- **"Trap armed" means that Decoy holds the port open, not that an intruder can
+  reach it.** A firewall between the two is invisible to Decoy. Connect to the
+  port once from another machine and confirm that a trip appears. A honeypot
+  whose port could not be opened is the High finding "Trap not listening";
+  releases up to 0.2.1 showed it as armed.
 - DNS tokens and full cloud-credential-misuse detection need external setup
   (delegated zone; AWS CloudTrail) — documented, never silently assumed.
 - Not a replacement for EDR/SIEM; a high-signal complement.
-- **The Live page lists every trap you created, including a honeypot that is not
-  listening.** The same limit as above applies: the trap rail does not prove a
-  port is open. The page also has no login of its own; it is served by the
-  dashboard and reachable by whoever can reach the dashboard.
+- **The Live page has no login of its own.** It is served by the dashboard and
+  reachable by whoever can reach the dashboard. A trap that is not listening is
+  left out of it; the dashboard says why.
 
 ## Built by
 

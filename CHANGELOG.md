@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.2.2 — 2026-12-30
+
+- **A honeypot that is not listening no longer reads as armed.** If another program held its port when Decoy started, the honeypot was not opened, but the dashboard kept showing "Trap armed". It is now the High finding "Trap not listening", with the reason, on the dashboard, on the trap itself and through your alert channels.
+- **Decoy tries to open such a honeypot again every 15 seconds** and marks the trap armed when it succeeds. Before, that took a restart.
+- The same applies to DNS tokens when the DNS responder did not start, or when Decoy was started without `-dns-zone`.
+- The Live page shows only traps that can be tripped.
+- `GET /api/decoy/deployments` has a new field, `problem`: why a trap cannot be tripped.
 - Docs: the README says plainly that the email, Slack, Telegram, PagerDuty and MS Teams channels in the edition table are not in any current build. Webhook, syslog and the SIEM export are.
 
 ## 0.2.1 — 2026-12-23
