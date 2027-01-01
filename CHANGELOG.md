@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Docs: `docs/samples/` is a new run of release 0.2.2; the old one was made with 0.1.2.
+
 ## 0.2.2 — 2026-12-30
 
 - **A honeypot that is not listening no longer reads as armed.** If another program held its port when Decoy started, the honeypot was not opened, but the dashboard kept showing "Trap armed". It is now the High finding "Trap not listening", with the reason, on the dashboard, on the trap itself and through your alert channels.

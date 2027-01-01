@@ -5,7 +5,7 @@ tripped for real in a local lab, exported exactly as the API returned them —
 nothing in [`sample-findings.json`](sample-findings.json) or
 [`sample-trips.json`](sample-trips.json) was hand-edited.
 
-**Source:** a lab instance of Decoy 0.1.2, free edition, run on an isolated
+**Source:** a lab instance of Decoy 0.2.2, free edition, run on an isolated
 host with no real users. The "intruder" touches below were made by the person
 documenting this sample, from `127.0.0.1` — there was no real attacker. No
 customer deployment, trap, or trip is reproduced here.
@@ -98,6 +98,6 @@ curl -s http://127.0.0.1:8424/api/findings | jq .
 ## Provenance
 
 All labels and the source address are synthetic, made up for this document.
-The JSON exports are the unedited output of a lab run on 8 Oct 2026 against
-Decoy 0.1.2 (free edition), captured for this documentation and for no other
+The JSON exports are the unedited output of a lab run on 1 Jan 2027 against
+Decoy 0.2.2 (free edition), captured for this documentation and for no other
 purpose.
