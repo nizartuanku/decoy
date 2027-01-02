@@ -96,10 +96,11 @@ the time nothing moves, and the page says so.
 | Honeypot listeners | 1 | 10 | Unlimited |
 | DNS / cloud-credential traps | — | ✅ | ✅ |
 | Alert channels | Webhook, syslog | + Email, Slack, Telegram | + PagerDuty, MS Teams |
-| Trip history | 14 days | 1 year | Unlimited |
 | Support | Community | Email | Priority |
 
 **Email, Slack, Telegram, PagerDuty and MS Teams are not available.** No current Decoy build, free or paid, has a setting for them: every edition sends alerts by webhook and syslog, plus the SIEM export. Do not buy Pro or Team for those channels today.
+
+**History is the same in every edition.** No current Decoy build, free or paid, deletes old trips or findings: they stay in the local database, including resolved ones. Earlier versions of this table listed 14 days for Free, one year for Pro and unlimited history for Team; those limits were never built. Do not buy Pro or Team for longer history.
 
 **Whop sells paid licences only.** Free: github.com/nizartuanku/decoy — this repository is the free edition, Apache-2.0, no time limit; nothing on Whop is free, so try it here first.
 

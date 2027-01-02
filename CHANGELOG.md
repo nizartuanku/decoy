@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docs: the README says plainly that history is the same in every edition. No current build deletes old findings; the per-edition history limits in the edition table were never built.
 - Docs: `docs/samples/` is a new run of release 0.2.2; the old one was made with 0.1.2.
 
 ## 0.2.2 — 2026-12-30
